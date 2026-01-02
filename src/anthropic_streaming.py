@@ -380,6 +380,14 @@ async def antigravity_sse_to_anthropic_sse(
                     tool_name = fc.get("name") or ""
                     tool_args = _remove_nulls_for_tool_input(fc.get("args", {}) or {})
 
+                    # 提取 thoughtSignature（如果存在）
+                    thought_signature = part.get("thoughtSignature")
+
+                    # 如果有 signature，保存到全局缓存
+                    if thought_signature:
+                        from src.anthropic_converter import _save_tool_signature
+                        _save_tool_signature(tool_id, thought_signature)
+
                     idx = state._next_index()
                     evt_start = _sse_event(
                         "content_block_start",

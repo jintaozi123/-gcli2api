@@ -23,7 +23,7 @@ from .credential_manager import CredentialManager
 from .httpx_client import create_streaming_client_with_kwargs, http_client
 from .models import Model, model_to_dict
 from .utils import ANTIGRAVITY_USER_AGENT, parse_quota_reset_timestamp
-
+    
 async def _check_should_auto_ban(status_code: int) -> bool:
     """检查是否应该触发自动封禁"""
     return (
@@ -335,7 +335,7 @@ async def send_antigravity_request_no_stream(
                         current_file, True, is_antigravity=True, model_key=model_name
                     )
                     response_data = response.json()
-
+                    
                     # 从源头过滤思维链
                     return_thoughts = await get_return_thoughts_to_frontend()
                     if not return_thoughts:

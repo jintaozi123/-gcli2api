@@ -274,10 +274,20 @@ def _convert_antigravity_response_to_anthropic_message(
         if "functionCall" in part:
             has_tool_use = True
             fc = part.get("functionCall", {}) or {}
+
+            # 提取 thoughtSignature（如果存在）
+            thought_signature = part.get("thoughtSignature")
+            tool_id = fc.get("id") or f"toolu_{uuid.uuid4().hex}"
+
+            # 如果有 signature，保存到全局缓存
+            if thought_signature:
+                from src.anthropic_converter import _save_tool_signature
+                _save_tool_signature(tool_id, thought_signature)
+
             content.append(
                 {
                     "type": "tool_use",
-                    "id": fc.get("id") or f"toolu_{uuid.uuid4().hex}",
+                    "id": tool_id,
                     "name": fc.get("name") or "",
                     "input": _remove_nulls_for_tool_input(fc.get("args", {}) or {}),
                 }
@@ -355,6 +365,18 @@ async def anthropic_messages(
 
     _debug_log_request_payload(request, payload)
 
+        # 检查是否包含 web_search 工具
+    tools = payload.get("tools", [])
+    if isinstance(tools, list):
+        for tool in tools:
+            if isinstance(tool, dict) and tool.get("name") == "web_search":
+                log.warning(f"[ANTHROPIC] 检测到不支持的 web_search 工具，拒绝请求")
+                return _anthropic_error(
+                    status_code=400,
+                    message="下游不支持内置搜索工具 (web_search)，请使用其他搜索方式或移除该工具",
+                    error_type="invalid_request_error"
+                )
+            
     model = payload.get("model")
     max_tokens = payload.get("max_tokens")
     messages = payload.get("messages")
